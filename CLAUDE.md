@@ -126,7 +126,8 @@ Rixie::Error                      # base
   │    ├─ ToolNotFoundError
   │    └─ SchemaValidationError
   ├─ Rixie::LLM::Error
-  │    └─ ResponseTruncatedError
+  │    ├─ ResponseTruncatedError
+  │    └─ RefusalError
   ├─ Rixie::Http::Error
   │    ├─ TimeoutError
   │    ├─ ConnectionError

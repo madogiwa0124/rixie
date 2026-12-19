@@ -84,6 +84,9 @@ module Rixie
       tools = schema ? [] : @tool_executor.definitions
       response = @llm_client.call(messages, tools:, schema:) { |event| listener.emit(event) }
       raise LLM::ResponseTruncatedError, "LLM response truncated (finish_reason=length)" if response.finish_reason == "length"
+      # A refusal carries no answer; treating it as a normal finish would make
+      # Session#chat return nil from a "completed" task.
+      raise LLM::RefusalError, "LLM refused the request (finish_reason=refusal)" if response.finish_reason == "refusal"
       usage = response.usage || calculate_token_usage(messages, response)
       listener.emit(Event::LlmCallEnd.new(usage:, finish_reason: response.finish_reason))
       response

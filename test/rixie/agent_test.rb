@@ -257,6 +257,14 @@ class AgentTest < Minitest::Test
     end
   end
 
+  def test_think_raises_refusal_error_when_finish_reason_is_refusal
+    refused = {"choices" => [{"finish_reason" => "refusal", "message" => {"content" => nil, "tool_calls" => nil}}]}
+    agent = make_agent([refused])
+    assert_raises(Rixie::LLM::RefusalError) do
+      agent.think(messages: [], listener: listener)
+    end
+  end
+
   def test_think_emits_event_token_when_stream_client_is_used
     tokens = []
     listener.on(Rixie::Event::Token) { |envelope| tokens << envelope.event.delta }

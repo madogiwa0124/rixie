@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `Rixie::LLM::RefusalError` (under `LLM::Error`) — raised by `Agent` when the provider reports
+  `finish_reason: "refusal"`, so a declined request fails the task instead of completing with a
+  `nil` answer.
 - Multimodal image input: `user_input` passed to `Session#chat` / `Session#live` may now be an
   `Array` of Rixie unified content blocks (`{ type: "text", text: }` and
   `{ type: "image", source: { type: "base64", media_type:, data: } }`) in addition to a plain
