@@ -37,6 +37,7 @@ Gem::Specification.new do |spec|
   #   cli-ui   — required for the `rixie` CLI
   #   nokogiri — required for Tool::Fetch and Search::DuckDuckGo
   #   openai   — required for the openai/ollama provider adapter
+  #   anthropic — required for the anthropic (Claude) provider adapter
 
   # Development dependencies are declared in the Gemfile.
 end

@@ -98,8 +98,9 @@ Scoping the listener to each Task prevents event cross-talk when multiple Sessio
 The existing tool loop in `Agent#think` is already iterative; what classic ReAct adds is an explicit `Thought:` reasoning trace emitted alongside each tool call. Modern function-calling models can fill `content` even on tool-call iterations when prompted to do so, so `Agent::ReAct` simply instructs the LLM via the system prompt and reuses the existing `Thought#content` field. Adding a separate `reasoning` field would be `nil` for all non-ReAct strategies and create dead fields on `Thought`. Provider-side structured reasoning channels (Claude Extended Thinking, OpenAI o-series) are a different concept and should be modeled separately if introduced.
 
 **Optional dependencies with descriptive errors.**
-`openai`, `nokogiri`, and `cli-ui` are not runtime dependencies. Each requiring site wraps `require` in `begin / rescue LoadError` and raises `Rixie::ConfigurationError` with an actionable message ("X gem is required for Y. Add `gem 'X'` to your Gemfile.") if the gem is missing.
+`openai`, `anthropic`, `nokogiri`, and `cli-ui` are not runtime dependencies. Each requiring site wraps `require` in `begin / rescue LoadError` and raises `Rixie::ConfigurationError` with an actionable message ("X gem is required for Y. Add `gem 'X'` to your Gemfile.") if the gem is missing.
 - `openai` — eager require at the top of `LLM::Adapter::OpenAI`; the adapter file itself is only loaded lazily via `Client::Resolver.adapter_class_for(:openai)`.
+- `anthropic` — same pattern for `LLM::Adapter::Anthropic`, loaded lazily via `adapter_class_for(:anthropic)`.
 - `cli-ui` — eager require at the top of `CLI::Terminal`; loaded only via `bin/rixie`, so a user requiring `rixie/cli` is intentionally opting in.
 - `nokogiri` — **lazy** require inside `Tool::Fetch`'s `call:` lambda and `Search::DuckDuckGo#search`, because both files are eagerly loaded from `lib/rixie.rb`. The gem must load without nokogiri; only invocation fails.
 
@@ -159,7 +160,7 @@ Rixie.configure do |config|
 end
 ```
 
-Built-in providers: `openai`, `ollama`. Other OpenAI-compatible endpoints (GitHub Models, etc.) can be registered via `config.register_provider`.
+Built-in providers: `openai`, `ollama`, `anthropic` (Claude; `ANTHROPIC_API_KEY`, falling back to `CLAUDE_API_KEY`). Other OpenAI-compatible endpoints (GitHub Models, etc.) can be registered via `config.register_provider`.
 
 ## Directory Structure
 
@@ -170,14 +171,14 @@ lib/rixie/
   task.rb, run.rb           # Execution units
   context/                  # History, Plan — implement to_message
   strategy/                 # Simple, PlanExecute, ReAct
-  llm/                      # Client, Resolver, Adapter (OpenAI, Dummy)
+  llm/                      # Client, Resolver, Adapter (OpenAI, Anthropic, Dummy)
   store/                    # Row, Base, File, Memory, Null
   http/                     # Shared HTTP client with SSRF protection
   search/                   # Search providers (Base, DuckDuckGo, Wikipedia)
   tool/                     # Built-in tools (HumanInput, Fetch, WebSearch, WikipediaSearch,
                             #                  CurrentTime, Calculator, FileRead/List/Search + FileSandbox)
   mcp/                      # MCP HTTP client
-test/support/fake_gems/     # Minimal `openai` stub to satisfy require without the real gem
+test/support/fake_gems/     # Minimal `openai` / `anthropic` stubs to satisfy require without the real gems
 ```
 
 Fake LLM responses are injected via `Rixie::LLM::Adapter::Dummy` (`lib/rixie/llm/adapter/dummy.rb`).

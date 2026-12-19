@@ -37,6 +37,7 @@ Rixie keeps its runtime footprint small. The following gems are **optional** —
 
 ```ruby
 gem "openai"     # required for the openai / ollama provider adapter (and any OpenAI-compatible endpoint)
+gem "anthropic"  # required for the anthropic (Claude) provider adapter
 gem "nokogiri"   # required for Rixie::Tool::Fetch and Rixie::Tool::WebSearch (DuckDuckGo HTML parsing)
 gem "cli-ui"     # required to run the `rixie` CLI (bin/rixie)
 

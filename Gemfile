@@ -17,6 +17,7 @@ gem "simplecov", "~> 1.3", require: false
 gem "bundler-audit", "~> 0.9", require: false
 
 gem "openai", require: false
+gem "anthropic", require: false
 gem "nokogiri", require: false
 gem "cli-ui", require: false
 gem "opentelemetry-sdk", require: false
