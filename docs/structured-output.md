@@ -73,6 +73,7 @@ compared by their JSON string form.
 ## Provider support
 
 - **OpenAI** uses native structured output (`response_format: { type: "json_schema" }`).
+- **Anthropic** uses native structured output (`output_config: { format: { type: "json_schema" } }`). Claude requires `additionalProperties: false` on every object, so the adapter adds it where the schema omits it, so an object with no `properties` can only come back as `{}`; numeric/string constraints such as `minimum` or `maxLength` are rejected by the API.
 - **Other adapters** fall back to prompt-based JSON, relying on the corrective retry loop.
 
 ## Errors

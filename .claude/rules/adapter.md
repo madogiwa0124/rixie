@@ -13,7 +13,7 @@ Internal objects (`Message::*`, `Tool`, `LLM::ToolCall`, `LLM::Response`) are pr
 | `Message::System/User/Assistant/Tool` | Provider-agnostic internal message representation |
 | `Tool` | Provider-agnostic tool definition (`name`, `description`, `input_schema`) |
 | `LLM::ToolCall` | Provider-agnostic tool call (`id`, `name`, `arguments`) |
-| `LLM::Response` | Provider-agnostic LLM response (`content`, `tool_calls`, `finish_reason`) |
+| `LLM::Response` | Provider-agnostic LLM response (`content`, `tool_calls`, `finish_reason`, `usage`, `reasoning`) |
 
 ## Adapter Contract
 
@@ -52,6 +52,13 @@ def encode_messages(messages)
   messages.map { |m| encode_message(m) }
 end
 ```
+
+### Opaque reasoning (`reasoning`)
+
+`LLM::Response#reasoning`, `Agent::Thought#reasoning`, and `Message::Assistant#reasoning` carry provider reasoning that must be sent back on the next request (e.g. Claude `thinking` / `redacted_thinking` blocks with their signatures). The value is **opaque and adapter-owned**: the adapter that decoded it is the only code that reads or writes its shape, and everything between (`Agent`, `Thought`, `Message`) passes it through untouched. Adapters without such a channel leave it `nil` and ignore it on encode.
+
+- Replay it **unmodified** — providers validate it (Claude rejects a tampered signature with a 400).
+- `Agent#think` replays it only within its own loop (the tool-use turn, where Claude requires it). `Context::History` does not replay it across Tasks, and stores do not persist it.
 
 ### Multimodal user content
 

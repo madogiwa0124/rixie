@@ -23,6 +23,7 @@ module Rixie
   module LLM
     class Error < ::Rixie::Error; end
     class ResponseTruncatedError < Error; end
+    class RefusalError < Error; end
   end
 
   module Http

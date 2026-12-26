@@ -43,6 +43,12 @@ class ResponseTest < Minitest::Test
     assert_nil response.finish_reason
   end
 
+  def test_reasoning_defaults_to_nil
+    response = Rixie::LLM::Response.new(content: "hi", tool_calls: [], finish_reason: "stop", usage: nil)
+    assert_nil response.reasoning
+    assert_nil Rixie::LLM::Response.from_openai_wire({"choices" => [{"message" => {"content" => "hi"}}]}).reasoning
+  end
+
   def test_usage_returns_nil_when_absent
     response = Rixie::LLM::Response.new(content: "Hello!", tool_calls: [], finish_reason: "stop", usage: nil)
     assert_nil response.usage

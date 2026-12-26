@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Claude support: built-in `anthropic` provider backed by the new `Rixie::LLM::Adapter::Anthropic`,
+  which calls the Claude Messages API through the official `anthropic` gem (an optional dependency,
+  like `openai`). The API key is read from `ANTHROPIC_API_KEY`, falling back to `CLAUDE_API_KEY`.
+  Supports tool calling, streaming (`Session#live`), base64 image input, and structured output via
+  native `output_config.format` (the adapter adds `additionalProperties: false` to object schemas,
+  as Claude requires). `max_tokens` defaults to 16000 and can be overridden with `provider_params:`.
+  Claude's thinking blocks are sent back unmodified within a tool-use loop, so reasoning stays
+  continuous across tool calls.
+- `reasoning` on `Rixie::LLM::Response`, `Rixie::Agent::Thought`, and `Rixie::Message::Assistant`
+  (defaults to `nil`) — opaque, adapter-owned provider reasoning (e.g. Claude thinking blocks) that
+  `Agent` replays on the next request within its tool loop. Not persisted to stores.
+- `Rixie::LLM::RefusalError` (under `LLM::Error`) — raised by `Agent` when the provider reports
+  `finish_reason: "refusal"`, so a declined request fails the task instead of completing with a
+  `nil` answer.
 - Multimodal image input: `user_input` passed to `Session#chat` / `Session#live` may now be an
   `Array` of Rixie unified content blocks (`{ type: "text", text: }` and
   `{ type: "image", source: { type: "base64", media_type:, data: } }`) in addition to a plain

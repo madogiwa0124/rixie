@@ -2,7 +2,9 @@
 
 module Rixie
   class Agent
-    Thought = Data.define(:type, :content, :tool_calls, :tool_results) do
+    Thought = Data.define(:type, :content, :tool_calls, :tool_results, :reasoning) do
+      def initialize(reasoning: nil, **) = super
+
       def tool_call? = type == :tool_call
       def finish? = type == :finish
     end
@@ -51,7 +53,7 @@ module Rixie
           tool_results = execute_tools(response.tool_calls)
           response.tool_calls.zip(tool_results).each { |tc, result| listener.emit(Event::ToolCallEnd.new(tool_call: tc, result:)) }
           listener.emit(Event::ToolCallsCompleted.new(tool_calls: response.tool_calls, tool_results:))
-          thought = Thought.new(type: :tool_call, content: response.content, tool_calls: response.tool_calls, tool_results:)
+          thought = Thought.new(type: :tool_call, content: response.content, tool_calls: response.tool_calls, tool_results:, reasoning: response.reasoning)
           thoughts << thought
           append_thought_messages(conversation, thought)
           if @tool_executor.return_direct?(thought.tool_calls)
@@ -59,7 +61,7 @@ module Rixie
             return ThinkResult.new(content: nil, thoughts:)
           end
         else
-          thought = Thought.new(type: :finish, content: response.content, tool_calls: [], tool_results: nil)
+          thought = Thought.new(type: :finish, content: response.content, tool_calls: [], tool_results: nil, reasoning: response.reasoning)
           thoughts << thought
           # Schema is applied only here: the loop runs unconstrained. On validation
           # failure ONLY the finish answer is re-generated (schema applied, tools
@@ -84,6 +86,9 @@ module Rixie
       tools = schema ? [] : @tool_executor.definitions
       response = @llm_client.call(messages, tools:, schema:) { |event| listener.emit(event) }
       raise LLM::ResponseTruncatedError, "LLM response truncated (finish_reason=length)" if response.finish_reason == "length"
+      # A refusal carries no answer; treating it as a normal finish would make
+      # Session#chat return nil from a "completed" task.
+      raise LLM::RefusalError, "LLM refused the request (finish_reason=refusal)" if response.finish_reason == "refusal"
       usage = response.usage || calculate_token_usage(messages, response)
       listener.emit(Event::LlmCallEnd.new(usage:, finish_reason: response.finish_reason))
       response
@@ -138,7 +143,7 @@ module Rixie
     end
 
     def append_thought_messages(conversation, thought)
-      conversation << Message::Assistant.new(content: thought.content, tool_calls: thought.tool_calls)
+      conversation << Message::Assistant.new(content: thought.content, tool_calls: thought.tool_calls, reasoning: thought.reasoning)
       thought.tool_results.each do
         conversation << Message::Tool.new(tool_call_id: it.tool_call_id, content: it.content)
       end

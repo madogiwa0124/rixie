@@ -16,6 +16,12 @@ class ThoughtTest < Minitest::Test
     assert_equal "All done.", thought.content
   end
 
+  def test_reasoning_defaults_to_nil_and_can_be_set
+    assert_nil Rixie::Agent::Thought.new(type: :finish, content: "ok", tool_calls: [], tool_results: nil).reasoning
+    thought = Rixie::Agent::Thought.new(type: :finish, content: "ok", tool_calls: [], tool_results: nil, reasoning: [{type: :thinking}])
+    assert_equal [{type: :thinking}], thought.reasoning
+  end
+
   def test_tool_call_predicate_returns_true_for_tool_call_thought
     thought = Rixie::Agent::Thought.new(type: :tool_call, content: nil, tool_calls: [], tool_results: [])
     assert thought.tool_call?

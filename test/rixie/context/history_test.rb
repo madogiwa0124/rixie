@@ -29,6 +29,14 @@ class HistoryTest < Minitest::Test
     assert_equal "world", messages[1].content
   end
 
+  def test_to_message_does_not_replay_reasoning_across_tasks
+    thought = Rixie::Agent::Thought.new(type: :tool_call, content: nil, tool_calls: [tool_call],
+      tool_results: [make_result(tool_call_id: "c1", content: "found")], reasoning: [{type: :thinking}])
+    messages = Rixie::Context::History.new(input: "q", thoughts: [thought], output: "done").to_message
+
+    assert_nil messages[1].reasoning
+  end
+
   def test_to_message_with_tool_call_thought_includes_tool_call_and_tool_result_messages
     tc = tool_call
     thought = tool_call_thought(tool_calls: [tc], tool_results: [make_result(tool_call_id: "c1", content: "found")])
