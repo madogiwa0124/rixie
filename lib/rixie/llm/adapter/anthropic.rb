@@ -26,6 +26,8 @@ module Rixie
           model_context_window_exceeded: "length"
         }.freeze
 
+        REASONING_BLOCK_TYPES = [:thinking, :redacted_thinking].freeze
+
         def initialize(model:, api_key:, base_url: nil, request_timeout: nil, temperature: nil, parallel_tool_calls: true, provider_params: nil)
           @model = model
           @temperature = temperature
@@ -95,7 +97,9 @@ module Rixie
           when Rixie::Message::User
             ["user", encode_user_content(msg.content)]
           when Rixie::Message::Assistant
-            ["assistant", text_blocks(msg.content) + msg.tool_calls.map { |tc| encode_tool_call(tc) }]
+            # Thinking blocks go back first and unmodified: the API requires them
+            # alongside the tool_use they preceded to keep reasoning continuous.
+            ["assistant", Array(msg.reasoning) + text_blocks(msg.content) + msg.tool_calls.map { |tc| encode_tool_call(tc) }]
           when Rixie::Message::Tool
             ["user", [{type: "tool_result", tool_use_id: msg.tool_call_id, content: msg.content.to_s}]]
           end
@@ -181,12 +185,14 @@ module Rixie
             # Round-trip through JSON so tools receive string keys, as with every other adapter.
             Rixie::LLM::ToolCall.new(id: block.id, name: block.name, arguments: JSON.parse(JSON.generate(block.input)))
           end
+          reasoning = message.content.select { |block| REASONING_BLOCK_TYPES.include?(block.type) }.map(&:to_h)
           usage = message.usage && {input_tokens: message.usage.input_tokens, output_tokens: message.usage.output_tokens}
           Rixie::LLM::Response.new(
             content: text.empty? ? nil : text,
             tool_calls: tool_calls,
             finish_reason: FINISH_REASONS.fetch(message.stop_reason&.to_sym) { message.stop_reason&.to_s },
-            usage: usage
+            usage: usage,
+            reasoning: reasoning.empty? ? nil : reasoning
           )
         end
       end

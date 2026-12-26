@@ -16,6 +16,9 @@ module Rixie
           next unless thought.tool_call?
           next if thought.tool_calls.nil? || thought.tool_calls.empty?
 
+          # reasoning is deliberately not replayed across Tasks: providers require it
+          # only within a tool-use turn (Agent#think replays it there), and it is not
+          # persisted, so replaying it here would differ before and after a store reload.
           messages << Message::Assistant.new(content: thought.content, tool_calls: thought.tool_calls)
           thought.tool_results.each do |r|
             messages << Message::Tool.new(tool_call_id: r.tool_call_id, content: r.content)

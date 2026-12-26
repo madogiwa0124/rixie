@@ -39,6 +39,7 @@ session.chat("Hello")
 - `parallel_tool_calls: false` (the `Session` default) is sent as `tool_choice: { type: "auto", disable_parallel_tool_use: true }`.
 - Structured output (`schema:`) uses native `output_config.format`. Claude requires `additionalProperties: false` on every object, so the adapter adds it where the schema omits it. As a consequence, an object with no `properties` (a free-form map) can only come back as `{}` — list its keys, or use an array of key/value objects. Other unsupported keywords (e.g. `minimum`, `maxLength`) are rejected by the API.
 - Current Claude models reject `temperature`; leave it unset.
+- Thinking blocks are sent back unmodified on the follow-up request within a tool-use loop, so Claude keeps its reasoning across tool calls. They are not replayed across separate `chat` calls or saved to the store.
 - When Claude declines a request (`stop_reason: "refusal"`), `Session#chat` raises `Rixie::LLM::RefusalError` instead of returning `nil`.
 
 ## OpenAI-compatible endpoints

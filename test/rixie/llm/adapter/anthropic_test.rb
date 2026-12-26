@@ -9,6 +9,8 @@ class AnthropicAdapterTest < Minitest::Test
   Usage = Struct.new(:input_tokens, :output_tokens)
   Message = Struct.new(:content, :stop_reason, :usage)
   StreamEvent = Struct.new(:type, :text)
+  ThinkingBlock = Struct.new(:type, :thinking, :signature)
+  RedactedThinkingBlock = Struct.new(:type, :data)
 
   def build_adapter(**opts)
     Rixie::LLM::Adapter::Anthropic.new(model: "claude-opus-5-5", api_key: "test", **opts)
@@ -129,6 +131,17 @@ class AnthropicAdapterTest < Minitest::Test
     ], captured.call[:messages]
   end
 
+  def test_chat_sends_reasoning_blocks_first_and_unmodified_in_assistant_turn
+    adapter = build_adapter
+    captured = stub_create(adapter)
+    reasoning = [{type: :thinking, thinking: "", signature: "sig"}, {type: :redacted_thinking, data: "enc"}]
+    tc = Rixie::LLM::ToolCall.new(id: "t1", name: "get_weather", arguments: {})
+    adapter.chat([Rixie::Message::Assistant.new(content: "Checking.", tool_calls: [tc], reasoning: reasoning)], tools: [])
+
+    assert_equal [*reasoning, {type: "text", text: "Checking."}, {type: "tool_use", id: "t1", name: "get_weather", input: {}}],
+      captured.call[:messages].first[:content]
+  end
+
   def test_chat_keeps_assistant_text_alongside_tool_use
     adapter = build_adapter
     captured = stub_create(adapter)
@@ -243,7 +256,8 @@ class AnthropicAdapterTest < Minitest::Test
   def test_chat_decodes_text_tool_calls_usage_and_finish_reason
     result = Message.new(
       content: [
-        Block.new(type: :thinking, text: nil),
+        ThinkingBlock.new(type: :thinking, thinking: "", signature: "sig"),
+        RedactedThinkingBlock.new(type: :redacted_thinking, data: "enc"),
         Block.new(type: :text, text: "Checking."),
         Block.new(type: :tool_use, id: "t1", name: "get_weather", input: {city: "Tokyo"})
       ],
@@ -255,6 +269,7 @@ class AnthropicAdapterTest < Minitest::Test
     response = adapter.chat([Rixie::Message::User.new(content: "hi")], tools: [weather_tool])
 
     assert_equal "Checking.", response.content
+    assert_equal [{type: :thinking, thinking: "", signature: "sig"}, {type: :redacted_thinking, data: "enc"}], response.reasoning
     assert_equal "tool_calls", response.finish_reason
     assert_equal({input_tokens: 12, output_tokens: 7}, response.usage)
     assert_equal 1, response.tool_calls.size
@@ -289,6 +304,7 @@ class AnthropicAdapterTest < Minitest::Test
     response = adapter.chat([Rixie::Message::User.new(content: "hi")], tools: [])
 
     assert_equal "refusal", response.finish_reason
+    assert_nil response.reasoning
     assert_nil response.content
     assert_nil response.usage
   end
