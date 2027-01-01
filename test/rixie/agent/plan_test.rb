@@ -24,6 +24,12 @@ class PlanTest < Minitest::Test
     assert_includes plan.instructions, "\"steps\" array"
   end
 
+  def test_instructions_scope_the_json_format_to_the_plan_not_the_final_answer
+    plan = Rixie::Agent::Plan.new(base_agent: make_agent)
+    assert_includes plan.instructions, "This JSON format is only for the plan."
+    assert_includes plan.instructions, "do not add steps about the format of the final answer"
+  end
+
   def test_tools_is_empty
     base_tool = Rixie::Tool.new(name: "search", description: "s", input_schema: {}, call: ->(_) {})
     agent = Rixie::Agent.new(
