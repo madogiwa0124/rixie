@@ -119,7 +119,9 @@ module Rixie
         def encode_user_content(content)
           return text_blocks(content) unless content.is_a?(Array)
 
-          content.map { |block| encode_content_block(block) }
+          # Whitespace-only text is a wire constraint (400), not content validation,
+          # so it is dropped here rather than rejected by Rixie::Input.
+          content.map { |block| encode_content_block(block) }.reject { |block| block[:type] == "text" && block[:text].to_s.strip.empty? }
         end
 
         def encode_content_block(block)
@@ -147,16 +149,18 @@ module Rixie
         # Claude's structured outputs require `additionalProperties: false` on every
         # object. Rixie schemas (including Agent::Plan::PLAN_SCHEMA) are plain JSON
         # Schema that usually omit it, so it is filled in here rather than pushed
-        # onto callers. An explicit value is left as-is for the API to judge.
+        # onto callers. An explicit `true` or subschema is overridden too: closing
+        # only forbids extra keys, so the output still satisfies the caller's
+        # schema, whereas keeping it would make the request fail with a 400.
         # Only subschema positions are descended into: property-name maps and
         # data-valued keywords (enum, const, default) must not be rewritten.
         def closed_schema(schema)
           return schema unless schema.is_a?(Hash)
 
           closed = schema.to_h { |key, value| [key, close_subschemas(key.to_s, value)] }
-          explicit = closed.key?("additionalProperties") || closed.key?(:additionalProperties)
-          closed["additionalProperties"] = false if object_schema?(closed) && !explicit
-          closed
+          return closed unless object_schema?(closed)
+
+          closed.reject { |key, _| key.to_s == "additionalProperties" }.merge("additionalProperties" => false)
         end
 
         def close_subschemas(keyword, value)

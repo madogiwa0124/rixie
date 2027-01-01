@@ -167,6 +167,18 @@ class AnthropicAdapterTest < Minitest::Test
     ], captured.call[:messages].first[:content]
   end
 
+  def test_chat_drops_whitespace_only_text_blocks_from_multimodal_content
+    adapter = build_adapter
+    captured = stub_create(adapter)
+    content = [
+      {"type" => "text", "text" => "  \n "},
+      {"type" => "image", "source" => {"type" => "base64", "media_type" => "image/png", "data" => "AAAA"}}
+    ]
+    adapter.chat([Rixie::Message::User.new(content: content)], tools: [])
+
+    assert_equal [{type: "image", source: {type: "base64", media_type: "image/png", data: "AAAA"}}], captured.call[:messages].first[:content]
+  end
+
   def test_chat_raises_invalid_content_error_for_unmappable_block
     adapter = build_adapter
     stub_create(adapter)
@@ -205,15 +217,20 @@ class AnthropicAdapterTest < Minitest::Test
     assert_equal({effort: "high"}, captured.call[:output_config])
   end
 
-  def test_chat_leaves_explicit_additional_properties_untouched
+  def test_chat_closes_objects_that_explicitly_allow_additional_properties
     adapter = build_adapter
     captured = stub_create(adapter)
-    schema = {type: "object", properties: {}, additionalProperties: true}
+    schema = {
+      type: "object",
+      properties: {meta: {"type" => "object", "properties" => {}, "additionalProperties" => {"type" => "string"}}},
+      additionalProperties: true
+    }
     adapter.chat([Rixie::Message::User.new(content: "x")], tools: [], schema: schema)
 
     sent = captured.call[:output_config][:format_][:schema]
-    assert_equal true, sent[:additionalProperties]
-    refute sent.key?("additionalProperties")
+    assert_equal false, sent["additionalProperties"]
+    refute sent.key?(:additionalProperties)
+    assert_equal false, sent[:properties][:meta]["additionalProperties"]
   end
 
   def test_chat_closes_union_typed_and_typeless_object_schemas
