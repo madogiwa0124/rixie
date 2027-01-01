@@ -121,6 +121,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The default planning instructions (`Agent::Plan::DEFAULT_PLANNING_INSTRUCTIONS`) now state that
+  the JSON format applies only to the plan, not to the final answer. A model could read the bare
+  instruction as the user asking for a JSON response, and `Strategy::PlanExecute` would then plan
+  and execute a wasted step about answering in JSON.
 - Structured output validation now honors Symbol JSON Schema types (`type: :string`,
   `type: :object`). `Rixie::Agent::StructuredOutput` previously treated them as unknown types and
   accepted any value without recursing into `properties` / `items`.

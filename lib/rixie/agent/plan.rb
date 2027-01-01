@@ -27,10 +27,16 @@ module Rixie
         "required" => ["steps"]
       }.freeze
 
+      # The JSON sentence stays for adapters without native structured output, but
+      # is scoped to the plan: phrased bare, a model can read it as the user asking
+      # for a JSON answer and plan (and then execute) a step about answering in JSON.
       DEFAULT_PLANNING_INSTRUCTIONS = <<~INSTRUCTIONS
         Break the task into a short, ordered list of concrete steps to accomplish it.
-        Respond with a JSON object containing a "steps" array; each step has a "title"
-        and a "description". Plan the work only — do not perform the task.
+        Plan the work only — do not perform the task. Each step should do part of the
+        task itself; do not add steps about the format of the final answer.
+        Return the plan as a JSON object containing a "steps" array; each step has a
+        "title" and a "description". This JSON format is only for the plan. It says
+        nothing about the final answer, which the task's own request determines.
       INSTRUCTIONS
 
       def initialize(base_agent:, planning_instructions: DEFAULT_PLANNING_INSTRUCTIONS)
