@@ -1,0 +1,38 @@
+name: Audit
+
+# Kept out of the Ruby test workflow (whose jobs are required checks) so that
+# a newly published advisory does not block unrelated PRs. It still runs on
+# every dependency change, on main, and daily to catch advisories for gems
+# that have not changed.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    paths:
+      - "Gemfile"
+      - "Gemfile.lock"
+      - "*.gemspec"
+      - ".github/workflows/audit.yml"
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    name: bundler-audit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+      - name: Audit dependencies for vulnerabilities
+        run: bundle exec rake audit

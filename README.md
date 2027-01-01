@@ -13,7 +13,7 @@ Rixie is a standalone Ruby gem for orchestrating AI agents — no Rails required
 
 An **Agent** thinks and acts via an LLM and a set of tools, looping until it reaches a final answer. A **Session** manages the full conversation, accumulating history across multiple chats. A **Strategy** controls how a goal is accomplished: the default `Simple` strategy runs a single agent loop, while `PlanExecute` first builds a step-by-step plan and then executes each step in sequence.
 
-> **Status:** Rixie is in its `0.x` series and pre-1.0 — the public API may still change between minor versions. It runs on Ruby 3.4+ and is exercised in CI on Ruby 3.4 and 4.0 with unit tests, integration tests, and a dependency vulnerability audit (`bundler-audit`).
+> **Status:** Rixie is in its `0.x` series and pre-1.0 — the public API may still change between minor versions. It runs on Ruby 3.4+ and is exercised in CI on Ruby 3.4 and 4.0 with unit and integration tests. A separate workflow runs a dependency vulnerability audit (`bundler-audit`) on dependency changes and daily.
 
 ## Why Rixie?
 
