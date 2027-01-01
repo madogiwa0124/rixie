@@ -2,7 +2,11 @@
 
 module Rixie
   module LLM
-    Response = Data.define(:content, :tool_calls, :finish_reason, :usage) do
+    # `reasoning` is opaque provider data that only the producing adapter
+    # interprets (e.g. Claude thinking blocks); nil for providers without it.
+    Response = Data.define(:content, :tool_calls, :finish_reason, :usage, :reasoning) do
+      def initialize(reasoning: nil, **) = super
+
       def self.from_openai_wire(raw)
         choices = raw["choices"] || []
         choice = choices.first || {}

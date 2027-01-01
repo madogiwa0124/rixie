@@ -14,6 +14,11 @@ module Rixie
             adapter: :openai,
             base_url: "http://localhost:11434/v1",
             api_key: -> { "ollama" }
+          },
+          "anthropic" => {
+            adapter: :anthropic,
+            base_url: nil,
+            api_key: -> { [ENV["ANTHROPIC_API_KEY"], ENV["CLAUDE_API_KEY"]].find { |key| !key.to_s.empty? } }
           }
         }.freeze
 
@@ -36,10 +41,20 @@ module Rixie
             temperature: temperature,
             provider_params: provider_params
           }
-          params[:parallel_tool_calls] = parallel_tool_calls unless parallel_tool_calls.nil? || !openai_adapter?(adapter_class)
+          params[:parallel_tool_calls] = parallel_tool_calls unless parallel_tool_calls.nil? || !accepts_parallel_tool_calls?(adapter_class)
           adapter_options = config[:adapter_options] || {}
           adapter_class.new(**adapter_options, **params)
         end
+
+        # Custom adapter classes are not required to accept every option, so the
+        # option is forwarded only when the constructor declares it. OpenAI
+        # subclasses always get it: one that overrides initialize with **kwargs
+        # declares nothing yet still passes it on to the OpenAI adapter.
+        def self.accepts_parallel_tool_calls?(adapter_class)
+          declared = adapter_class.instance_method(:initialize).parameters.any? { |type, name| [:key, :keyreq].include?(type) && name == :parallel_tool_calls }
+          declared || openai_adapter?(adapter_class)
+        end
+        private_class_method :accepts_parallel_tool_calls?
 
         # Adapter::OpenAI is loaded lazily; when resolving a custom adapter class
         # the constant may not be defined, so it must not be referenced unguarded.
@@ -53,6 +68,9 @@ module Rixie
           when :openai
             require_relative "../adapter/openai"
             Adapter::OpenAI
+          when :anthropic
+            require_relative "../adapter/anthropic"
+            Adapter::Anthropic
           when Class
             adapter
           else

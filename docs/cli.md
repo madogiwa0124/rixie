@@ -58,7 +58,7 @@ CLI                     # REPL loop, option parsing, session lifecycle
 
 | Option                     | Description                                                                                                                                                                      |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--provider PROVIDER`      | LLM provider (`openai`, `ollama`, or any registered custom provider)                                                                                                             |
+| `--provider PROVIDER`      | LLM provider (`openai`, `ollama`, `anthropic`, or any registered custom provider)                                                                                                             |
 | `--model MODEL`            | Model name                                                                                                                                                                       |
 | `--instructions TEXT`      | Override the default system prompt                                                                                                                                               |
 | `-r`, `--resume`           | Show saved session history and resume the selected session                                                                                                                       |

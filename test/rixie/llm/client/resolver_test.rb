@@ -10,6 +10,47 @@ class ResolverTest < Minitest::Test
     assert_instance_of Rixie::LLM::Adapter::OpenAI, adapter
   end
 
+  def test_resolves_builtin_anthropic_provider_and_forwards_parallel_tool_calls
+    adapter = Resolver.resolve(model: "claude-opus-5-5", provider: "anthropic", parallel_tool_calls: false)
+    assert_instance_of Rixie::LLM::Adapter::Anthropic, adapter
+    assert_equal false, adapter.instance_variable_get(:@parallel_tool_calls)
+  end
+
+  def test_anthropic_provider_prefers_anthropic_api_key_and_falls_back_to_claude_api_key
+    api_key = Resolver::BUILTIN_PROVIDERS["anthropic"][:api_key]
+    with_env("ANTHROPIC_API_KEY" => nil, "CLAUDE_API_KEY" => "claude-key") do
+      assert_equal "claude-key", api_key.call
+    end
+    with_env("ANTHROPIC_API_KEY" => "anthropic-key", "CLAUDE_API_KEY" => "claude-key") do
+      assert_equal "anthropic-key", api_key.call
+    end
+    with_env("ANTHROPIC_API_KEY" => "", "CLAUDE_API_KEY" => "claude-key") do
+      assert_equal "claude-key", api_key.call
+    end
+  end
+
+  def test_parallel_tool_calls_is_forwarded_to_openai_subclass_with_keyrest_initialize
+    require "rixie/llm/adapter/openai"
+    subclass = Class.new(Rixie::LLM::Adapter::OpenAI) do
+      def initialize(**opts) = super
+    end
+    Rixie.configure { |config| config.register_provider("openai_sub", adapter: subclass, base_url: "http://localhost", api_key: "k") }
+
+    adapter = Resolver.resolve(model: "m", provider: "openai_sub", parallel_tool_calls: false)
+    assert_equal false, adapter.instance_variable_get(:@parallel_tool_calls)
+  end
+
+  def test_parallel_tool_calls_is_not_forwarded_to_adapters_that_do_not_declare_it
+    captured = nil
+    adapter_class = Class.new do
+      define_method(:initialize) { |**params| captured = params }
+    end
+    Rixie.configure { |config| config.register_provider("no_parallel", adapter: adapter_class, base_url: nil, api_key: "k") }
+
+    Resolver.resolve(model: "m", provider: "no_parallel", parallel_tool_calls: true)
+    refute captured.key?(:parallel_tool_calls)
+  end
+
   def test_resolves_custom_provider_registered_via_config
     Rixie.configure do |config|
       config.register_provider("test_provider",
@@ -104,5 +145,15 @@ class ResolverTest < Minitest::Test
     assert_instance_of Rixie::LLM::Adapter::Dummy, adapter
   ensure
     Rixie::LLM::Adapter.const_set(:OpenAI, openai) if openai
+  end
+
+  private
+
+  def with_env(vars)
+    original = vars.keys.to_h { |key| [key, ENV[key]] }
+    vars.each { |key, value| ENV[key] = value }
+    yield
+  ensure
+    original.each { |key, value| ENV[key] = value }
   end
 end

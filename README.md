@@ -21,7 +21,7 @@ Say you're building a research assistant. In a single conversation, a user might
 
 Rixie is built for exactly that: **a small, dependency-light orchestration layer that lets you switch reasoning strategy per call within a single, context-carrying session.** Concretely:
 
-- **A pure-Ruby core.** The only runtime dependency is the standard-library [`logger`](https://github.com/ruby/logger); `openai` / `nokogiri` / `cli-ui` are loaded lazily, only for the features you use. No transitive tree to audit, no version conflicts dragged into your `Gemfile`, and no coupling to Rails.
+- **A pure-Ruby core.** The only runtime dependency is the standard-library [`logger`](https://github.com/ruby/logger); `openai` / `anthropic` / `nokogiri` / `cli-ui` are loaded lazily, only for the features you use. No transitive tree to audit, no version conflicts dragged into your `Gemfile`, and no coupling to Rails.
 - **Per-call strategy switching.** Strategy is a `chat` argument, not a pre-wired graph (see [Quick Start](#quick-start)). It lives on the `Task`, not the `Agent`, so the agent stays the same while how it tackles a goal varies turn by turn — with the conversation's context shared automatically.
 - **A small architecture you can read in one sitting.** Five layers, linearly stacked (see [Architecture](#architecture)). No hidden global event bus, no DSL, no metaprogramming — extending Rixie means implementing one plain object (a strategy, an adapter, or a `Tool`).
 
@@ -37,6 +37,7 @@ Rixie keeps its runtime footprint small. The following gems are **optional** —
 
 ```ruby
 gem "openai"     # required for the openai / ollama provider adapter (and any OpenAI-compatible endpoint)
+gem "anthropic"  # required for the anthropic (Claude) provider adapter
 gem "nokogiri"   # required for Rixie::Tool::Fetch and Rixie::Tool::WebSearch (DuckDuckGo HTML parsing)
 gem "cli-ui"     # required to run the `rixie` CLI (bin/rixie)
 

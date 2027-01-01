@@ -257,6 +257,38 @@ class AgentTest < Minitest::Test
     end
   end
 
+  def test_think_replays_response_reasoning_on_the_next_request_within_the_loop
+    reasoning = [{type: :thinking, thinking: "", signature: "sig"}]
+    tool_call = Rixie::LLM::ToolCall.new(id: "c1", name: "echo", arguments: {})
+    queued = [
+      Rixie::LLM::Response.new(content: nil, tool_calls: [tool_call], finish_reason: "tool_calls", usage: nil, reasoning: reasoning),
+      Rixie::LLM::Response.new(content: "Done!", tool_calls: [], finish_reason: "stop", usage: nil)
+    ]
+    requests = []
+    adapter = Object.new
+    adapter.define_singleton_method(:chat) { |messages, tools:, schema: nil|
+      requests << messages.dup
+      queued.shift
+    }
+    echo = Rixie::Tool.new(name: "echo", description: "Echo", input_schema: {type: "object", properties: {}}, call: ->(_) { "ok" })
+    client = Rixie::LLM::Client.new(model: "m", provider: "p", adapter: adapter)
+    agent = Rixie::Agent.new(instructions: "Be helpful.", tools: [echo], llm_client: client)
+
+    result = agent.think(messages: [], listener: listener)
+
+    assert_equal reasoning, result.thoughts.first.reasoning
+    replayed = requests.last.grep(Rixie::Message::Assistant).last
+    assert_equal reasoning, replayed.reasoning
+  end
+
+  def test_think_raises_refusal_error_when_finish_reason_is_refusal
+    refused = {"choices" => [{"finish_reason" => "refusal", "message" => {"content" => nil, "tool_calls" => nil}}]}
+    agent = make_agent([refused])
+    assert_raises(Rixie::LLM::RefusalError) do
+      agent.think(messages: [], listener: listener)
+    end
+  end
+
   def test_think_emits_event_token_when_stream_client_is_used
     tokens = []
     listener.on(Rixie::Event::Token) { |envelope| tokens << envelope.event.delta }
