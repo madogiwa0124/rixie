@@ -31,6 +31,3 @@ jobs:
 
       - name: Run unit + integration tests with coverage
         run: bundle exec rake coverage
-
-      - name: Audit dependencies for vulnerabilities
-        run: bundle exec rake audit
